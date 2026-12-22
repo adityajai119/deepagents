@@ -5297,6 +5297,33 @@ class TestCreateCliAgentInterpreterWiring:
         assert "app.py" in listing.content
         assert "can only read files under" in refused
 
+    def test_rubric_grader_grep_forwards_ignore_case(self, tmp_path: Path) -> None:
+        """The grader grep takes `ignore_case`, the way its schema advertises it.
+
+        #8799: the wrapper reuses the SDK grep schema, which offers `ignore_case`
+        since #8167, but its own signature never grew the argument, so a
+        schema-valid call raised TypeError and ended the graded session.
+        """
+        tools, repo = self._grader_repo_tools(tmp_path)
+        (repo / "case.txt").write_text("MixedCase Needle\nother line\n")
+
+        grep = tools["grep"]
+        assert "ignore_case" in grep.args_schema.model_fields
+
+        runtime = SimpleNamespace(tool_call_id="g", state={"messages": []})
+        sensitive = grep.func(
+            pattern="mixedcase needle", path=str(repo), runtime=runtime
+        )
+        folded = grep.func(
+            pattern="mixedcase needle",
+            path=str(repo),
+            ignore_case=True,
+            runtime=runtime,
+        )
+
+        assert "case.txt" not in sensitive.content
+        assert "case.txt" in folded.content
+
     def test_rubric_grader_prompt_describes_available_evidence(self) -> None:
         with_repo = _rubric_grader_system_prompt(
             "/large_tool_results/",
