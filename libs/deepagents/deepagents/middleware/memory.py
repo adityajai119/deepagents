@@ -183,8 +183,8 @@ _COMMENT_OR_CODE_RE = re.compile(
     r"^[ \t]*(?P<bt>`{3,})[^`\n]*$.*?(?:^[ \t]*(?P=bt)`*[ \t]*\r?$|\Z)"
     r"|^[ \t]*(?P<tl>~{3,}).*?(?:^[ \t]*(?P=tl)~*[ \t]*\r?$|\Z)"
     # Inline code span: a backtick run closed by a run of the same length,
-    # not crossing a blank line.
-    r"|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=ticks)(?!`)"
+    # not crossing a blank line (LF or CRLF).
+    r"|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n).)+?(?<!`)(?P=ticks)(?!`)"
     r"|(?P<comment><!--.*?-->)",
     re.DOTALL | re.MULTILINE,
 )

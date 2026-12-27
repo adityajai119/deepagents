@@ -99,3 +99,49 @@ async def test_async_agent_strips_comment_after_crlf_fenced_block(tmp_path: Path
     system_text = fake_model.call_history[0]["messages"][0].text
     assert "AUTHOR_NOTE" not in system_text
     assert "<!-- inside fence -->" in system_text
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_comment_between_unpaired_backticks_is_stripped(newline: str) -> None:
+    """Unpaired backticks in different paragraphs must not form one inline code span.
+
+    A CRLF blank line is `\r\n\r\n`, so the inline-code blank-line lookahead has
+    to allow the optional `\r` before the second `\n` or a comment between the
+    two paragraphs survives into the system prompt.
+    """
+    content = newline.join(
+        [
+            "Run `foo before the blank line.",
+            "",
+            "<!-- leaky comment -->",
+            "",
+            "bar` after the blank line.",
+            "",
+        ]
+    )
+
+    injected = _inject_memory(content)
+
+    assert "leaky comment" not in injected
+    assert "Run `foo before the blank line." in injected
+    assert "bar` after the blank line." in injected
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_comment_inside_inline_code_span_across_lines_survives(newline: str) -> None:
+    """A backtick span may wrap a single line break, and comments inside it are kept."""
+    content = newline.join(
+        [
+            "Use `<!-- code comment -->` here.",
+            "<!-- outside comment -->",
+            "And `span",
+            "across one line` here.",
+            "",
+        ]
+    )
+
+    injected = _inject_memory(content)
+
+    assert "<!-- code comment -->" in injected
+    assert "outside comment" not in injected
+    assert "span" in injected
