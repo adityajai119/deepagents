@@ -73,16 +73,7 @@ def test_html_comment_after_fenced_block_is_stripped(newline: str, fence: str) -
 
 def test_crlf_comment_between_two_fenced_blocks_is_stripped() -> None:
     """In a CRLF file, only comments outside the fenced blocks are removed."""
-    content = (
-        "```\r\n"
-        "<!-- first code -->\r\n"
-        "```\r\n"
-        "<!-- between blocks -->\r\n"
-        "~~~\r\n"
-        "<!-- second code -->\r\n"
-        "~~~\r\n"
-        "<!-- after blocks -->\r\n"
-    )
+    content = "```\r\n<!-- first code -->\r\n```\r\n<!-- between blocks -->\r\n~~~\r\n<!-- second code -->\r\n~~~\r\n<!-- after blocks -->\r\n"
 
     injected = _inject_memory(content)
 
